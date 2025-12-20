@@ -25,14 +25,109 @@ window.addEventListener("load", function() {
     englishDict = dio_form.englishDict.value
   }
 
-  // Word navigation
-  var words = getAllWords();
-  var currentWord = -1;
-  var debounceTimer = null;
+  // Inject Search Bar
+  var searchBar = document.createElement('div');
+  searchBar.id = 'diogenes-search-bar';
+  searchBar.innerHTML = '/<input id="diogenes-search-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">';
+  document.body.appendChild(searchBar);
+  var searchInput = document.getElementById('diogenes-search-input');
+
+  // Inject Help Modal
+  var helpModal = document.createElement('div');
+  helpModal.id = 'diogenes-help-modal';
+  helpModal.innerHTML = `
+    <h2>Keyboard Shortcuts</h2>
+    <dl>
+      <dt>h / k</dt><dd>Previous word</dd>
+      <dt>l / j</dt><dd>Next word</dd>
+      <dt>w / b</dt><dd>Next/Prev word</dd>
+      <dt>j / k</dt><dd>Down/Up line</dd>
+      <dt>0 / $</dt><dd>Start/End of line</dd>
+      <dt>gg / G</dt><dd>Start/End of text</dd>
+      <dt>/</dt><dd>Search</dd>
+      <dt>n / N</dt><dd>Next/Prev match</dd>
+      <dt>Enter</dt><dd>Lookup definition</dd>
+      <dt>?</dt><dd>Toggle help</dd>
+      <dt>Esc</dt><dd>Close search/help</dd>
+    </dl>
+    <div style="text-align: center; margin-top: 15px; color: #666; font-size: 0.9em;">
+      Definition auto-loads on pause.
+    </div>
+  `;
+  document.body.appendChild(helpModal);
+
+  function toggleHelp() {
+      if (helpModal.style.display === 'block') {
+          helpModal.style.display = 'none';
+      } else {
+          helpModal.style.display = 'block';
+      }
+  }
+
+  // Word navigation state
+  var navigationState = {
+    words: getAllWords(),
+    currentWord: -1,
+    mode: 'NORMAL',
+    debounceTimer: null,
+    keyBuffer: '',
+    bufferTimer: null,
+    matches: [],
+    currentMatchIndex: -1
+  };
+
+  function activateSearch() {
+      navigationState.mode = 'SEARCH';
+      searchBar.style.display = 'block';
+      searchInput.value = '';
+      searchInput.focus();
+  }
+
+  function deactivateSearch() {
+      navigationState.mode = 'NORMAL';
+      searchBar.style.display = 'none';
+      searchInput.blur();
+      document.body.focus();
+  }
+  
+  function executeSearch(query) {
+      if (!query) return;
+      
+      navigationState.matches = [];
+      var lowerQuery = query.toLowerCase();
+      
+      for (var i = 0; i < navigationState.words.length; i++) {
+          if (navigationState.words[i].textContent.toLowerCase().indexOf(lowerQuery) !== -1) {
+              navigationState.matches.push(i);
+          }
+      }
+      
+      if (navigationState.matches.length > 0) {
+          var nextMatch = navigationState.matches.find(idx => idx > navigationState.currentWord);
+          if (nextMatch === undefined) nextMatch = navigationState.matches[0];
+          
+          moveHighlight(nextMatch);
+          navigationState.currentMatchIndex = navigationState.matches.indexOf(nextMatch);
+      } else {
+          alert('Pattern not found: ' + query);
+      }
+  }
+
+  function nextMatch() {
+      if (navigationState.matches.length === 0) return;
+      navigationState.currentMatchIndex = (navigationState.currentMatchIndex + 1) % navigationState.matches.length;
+      moveHighlight(navigationState.matches[navigationState.currentMatchIndex]);
+  }
+  
+  function prevMatch() {
+      if (navigationState.matches.length === 0) return;
+      navigationState.currentMatchIndex = (navigationState.currentMatchIndex - 1 + navigationState.matches.length) % navigationState.matches.length;
+      moveHighlight(navigationState.matches[navigationState.currentMatchIndex]);
+  }
 
   function triggerLookup() {
-      if (currentWord != -1) {
-          var word = words[currentWord];
+      if (navigationState.currentWord != -1) {
+          var word = navigationState.words[navigationState.currentWord];
           if (word.dataset.lang && word.dataset.word) {
                sendRequest('parse', word.dataset.lang, word.dataset.word);
           } else if (word.onclick) {
@@ -42,41 +137,165 @@ window.addEventListener("load", function() {
       }
   }
 
+  function moveHighlight(newIndex) {
+      if (newIndex >= 0 && newIndex < navigationState.words.length) {
+        navigationState.currentWord = newIndex;
+        highlight(navigationState.words[navigationState.currentWord]);
+        navigationState.words[navigationState.currentWord].scrollIntoView({block: "center"});
+        
+        clearTimeout(navigationState.debounceTimer);
+        navigationState.debounceTimer = setTimeout(triggerLookup, 250);
+      }
+  }
+
+  function findVerticalNeighbor(direction) {
+      if (navigationState.currentWord === -1) return -1;
+      
+      var currentRect = navigationState.words[navigationState.currentWord].getBoundingClientRect();
+      var currentCenter = currentRect.left + currentRect.width / 2;
+      
+      var bestIndex = -1;
+      var minHorizontalDist = Infinity;
+      var targetRowCoord = -1;
+      
+      if (direction === 1) { // Down
+          for (var i = navigationState.currentWord + 1; i < navigationState.words.length; i++) {
+              var rect = navigationState.words[i].getBoundingClientRect();
+              
+              // Look for the first row below (with slight overlap tolerance)
+              if (rect.top >= currentRect.bottom - 5) { 
+                  if (targetRowCoord === -1) targetRowCoord = rect.top;
+                  
+                  // Stop if we hit the line after the next line (approx 20px tolerance)
+                  if (rect.top > targetRowCoord + 15) break;
+                  
+                  var hDist = Math.abs((rect.left + rect.width / 2) - currentCenter);
+                  if (hDist < minHorizontalDist) {
+                      minHorizontalDist = hDist;
+                      bestIndex = i;
+                  }
+              }
+          }
+      } else { // Up
+          for (var i = navigationState.currentWord - 1; i >= 0; i--) {
+              var rect = navigationState.words[i].getBoundingClientRect();
+              
+              // Look for the first row above
+              if (rect.bottom <= currentRect.top + 5) {
+                  if (targetRowCoord === -1) targetRowCoord = rect.bottom;
+                  
+                  if (rect.bottom < targetRowCoord - 15) break;
+                  
+                  var hDist = Math.abs((rect.left + rect.width / 2) - currentCenter);
+                  if (hDist < minHorizontalDist) {
+                      minHorizontalDist = hDist;
+                      bestIndex = i;
+                  }
+              }
+          }
+      }
+      return bestIndex;
+  }
+
+  function findLineBoundary(direction) {
+      if (navigationState.currentWord === -1) return -1;
+      var currentRect = navigationState.words[navigationState.currentWord].getBoundingClientRect();
+      var targetIndex = navigationState.currentWord;
+      
+      if (direction === -1) { // Start of line (0)
+          for (var i = navigationState.currentWord - 1; i >= 0; i--) {
+              var rect = navigationState.words[i].getBoundingClientRect();
+              if (Math.abs(rect.top - currentRect.top) > 5) break; // Line change
+              targetIndex = i;
+          }
+      } else { // End of line ($)
+          for (var i = navigationState.currentWord + 1; i < navigationState.words.length; i++) {
+              var rect = navigationState.words[i].getBoundingClientRect();
+              if (Math.abs(rect.top - currentRect.top) > 5) break; // Line change
+              targetIndex = i;
+          }
+      }
+      return targetIndex;
+  }
+
+  var normalModeMap = {
+      'j': () => {
+          var idx = findVerticalNeighbor(1);
+          if (idx !== -1) moveHighlight(idx);
+      },
+      'l': () => moveHighlight(navigationState.currentWord + 1),
+      'w': () => moveHighlight(navigationState.currentWord + 1),
+      'ArrowRight': () => moveHighlight(navigationState.currentWord + 1),
+      
+      'k': () => {
+          var idx = findVerticalNeighbor(-1);
+          if (idx !== -1) moveHighlight(idx);
+      },
+      'h': () => moveHighlight(navigationState.currentWord - 1),
+      'b': () => moveHighlight(navigationState.currentWord - 1),
+      'ArrowLeft': () => moveHighlight(navigationState.currentWord - 1),
+
+      '0': () => moveHighlight(findLineBoundary(-1)),
+      '$': () => moveHighlight(findLineBoundary(1)),
+      'G': () => moveHighlight(navigationState.words.length - 1),
+      'g': () => {
+          if (navigationState.keyBuffer === 'g') {
+              moveHighlight(0); // gg
+              navigationState.keyBuffer = '';
+              clearTimeout(navigationState.bufferTimer);
+          } else {
+              navigationState.keyBuffer = 'g';
+              clearTimeout(navigationState.bufferTimer);
+              navigationState.bufferTimer = setTimeout(() => { navigationState.keyBuffer = ''; }, 1000);
+          }
+      },
+
+      'Enter': () => {
+          triggerLookup();
+      },
+      '/': () => {
+          activateSearch();
+          // prevent '/' from being typed in the input if we just focused it
+          setTimeout(() => searchInput.value = '', 0);
+      },
+      'n': () => nextMatch(),
+      'N': () => prevMatch(),
+      '?': () => toggleHelp()
+  };
+
   document.addEventListener('keydown', event => {
-    // Don't handle keys if user is typing in an input field
+    // Escape always closes overlays
+    if (event.key === 'Escape') {
+        deactivateSearch();
+        helpModal.style.display = 'none';
+        return;
+    }
+
+    // If in SEARCH mode, handle special keys
+    if (navigationState.mode === 'SEARCH') {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            executeSearch(searchInput.value);
+            deactivateSearch();
+        }
+        // Let other keys type into the input
+        return;
+    }
+
+    // Don't handle keys if user is typing in an input field (except our search input, handled above)
     if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA') {
       return;
     }
     
-    if (words.length == 0) {
+    if (navigationState.words.length == 0) {
       return;
     }
-    
-    if (event.key === 'j' || event.key === 'ArrowRight') {
-      event.preventDefault();
-      if (currentWord < words.length - 1) {
-        currentWord++;
-        highlight(words[currentWord]);
-        words[currentWord].scrollIntoView({block: "center"});
-        
-        clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(triggerLookup, 250);
-      }
-    }
-    if (event.key === 'k' || event.key === 'ArrowLeft') {
-      event.preventDefault();
-      if (currentWord > 0) {
-        currentWord--;
-        highlight(words[currentWord]);
-        words[currentWord].scrollIntoView({block: "center"});
-        
-        clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(triggerLookup, 250);
-      }
-    }
-    if (event.key === 'Enter') {
-        event.preventDefault();
-        triggerLookup();
+
+    if (navigationState.mode === 'NORMAL') {
+        if (normalModeMap[event.key]) {
+            event.preventDefault();
+            normalModeMap[event.key]();
+        }
     }
   });
   

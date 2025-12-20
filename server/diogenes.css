@@ -438,3 +438,61 @@ input.prev {
 .dict {
     padding: 5px;
 }
+
+#diogenes-search-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    background: #333;
+    color: white;
+    padding: 5px 10px;
+    font-family: monospace;
+    font-size: 16px;
+    border-top: 1px solid #555;
+    z-index: 10000;
+    display: none;
+}
+#diogenes-search-input {
+    background: transparent;
+    border: none;
+    color: white;
+    outline: none;
+    width: 90%;
+    font-family: inherit;
+    font-size: inherit;
+}
+
+#diogenes-help-modal {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: white;
+    color: #333;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 0 20px rgba(0,0,0,0.5);
+    z-index: 10001;
+    display: none;
+    font-family: sans-serif;
+    max-width: 500px;
+    width: 90%;
+}
+#diogenes-help-modal h2 {
+    margin-top: 0;
+    color: #28709a;
+}
+#diogenes-help-modal dl {
+    display: grid;
+    grid-template-columns: 80px 1fr;
+    gap: 5px;
+}
+#diogenes-help-modal dt {
+    font-weight: bold;
+    font-family: monospace;
+}
+#diogenes-help-modal dd {
+    margin: 0;
+    margin-bottom: 5px;
+}
