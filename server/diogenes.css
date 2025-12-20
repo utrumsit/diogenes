@@ -2,6 +2,10 @@ html {
   height: 100%;
   margin: 0;
 }
+
+.highlighted-word {
+  background-color: yellow;
+}
 body {
   background-color: #ffffff;
   color: #000000;

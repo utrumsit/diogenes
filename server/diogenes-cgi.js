@@ -24,6 +24,44 @@ window.addEventListener("load", function() {
   if (dio_form.englishDict) {
     englishDict = dio_form.englishDict.value
   }
+
+  // Word navigation
+  var words = getAllWords();
+  var currentWord = -1;
+
+  document.addEventListener('keydown', event => {
+    // Don't handle keys if user is typing in an input field
+    if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA') {
+      return;
+    }
+    
+    if (words.length == 0) {
+      return;
+    }
+    
+    if (event.key === 'j') {
+      event.preventDefault();
+      if (currentWord < words.length - 1) {
+        currentWord++;
+        highlight(words[currentWord]);
+        words[currentWord].scrollIntoView({block: "center"});
+      }
+    }
+    if (event.key === 'k') {
+      event.preventDefault();
+      if (currentWord > 0) {
+        currentWord--;
+        highlight(words[currentWord]);
+        words[currentWord].scrollIntoView({block: "center"});
+      }
+    }
+    if (event.key === 'Enter') {
+        event.preventDefault();
+        if (currentWord != -1 && words[currentWord].onclick) {
+            words[currentWord].onclick.call(words[currentWord]);
+        }
+    }
+  });
   
   // If we have jumped to a passage from a lexicon, show that entry again after loading.
   if (dio_form.JumpFromShowLexicon &&
@@ -37,6 +75,20 @@ window.addEventListener("load", function() {
     restore.classList.remove('invisible');
   }
 })
+
+function getAllWords() {
+    var wordLinks = [];
+    var mainContent = document.getElementById('main_window');
+    if (mainContent) {
+        var links = mainContent.getElementsByTagName('a');
+        for (var i = 0; i < links.length; i++) {
+            if (links[i].onclick) {
+                wordLinks.push(links[i]);
+            }
+        }
+    }
+    return wordLinks;
+}
 
 function addListeners () {
   document.addEventListener('keydown', event => {
