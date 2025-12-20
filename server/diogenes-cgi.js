@@ -28,6 +28,19 @@ window.addEventListener("load", function() {
   // Word navigation
   var words = getAllWords();
   var currentWord = -1;
+  var debounceTimer = null;
+
+  function triggerLookup() {
+      if (currentWord != -1) {
+          var word = words[currentWord];
+          if (word.dataset.lang && word.dataset.word) {
+               sendRequest('parse', word.dataset.lang, word.dataset.word);
+          } else if (word.onclick) {
+               // Fallback for old pages cached or without data attributes
+               word.onclick.call(word);
+          }
+      }
+  }
 
   document.addEventListener('keydown', event => {
     // Don't handle keys if user is typing in an input field
@@ -39,27 +52,31 @@ window.addEventListener("load", function() {
       return;
     }
     
-    if (event.key === 'j') {
+    if (event.key === 'j' || event.key === 'ArrowRight') {
       event.preventDefault();
       if (currentWord < words.length - 1) {
         currentWord++;
         highlight(words[currentWord]);
         words[currentWord].scrollIntoView({block: "center"});
+        
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(triggerLookup, 250);
       }
     }
-    if (event.key === 'k') {
+    if (event.key === 'k' || event.key === 'ArrowLeft') {
       event.preventDefault();
       if (currentWord > 0) {
         currentWord--;
         highlight(words[currentWord]);
         words[currentWord].scrollIntoView({block: "center"});
+        
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(triggerLookup, 250);
       }
     }
     if (event.key === 'Enter') {
         event.preventDefault();
-        if (currentWord != -1 && words[currentWord].onclick) {
-            words[currentWord].onclick.call(words[currentWord]);
-        }
+        triggerLookup();
     }
   });
   
@@ -82,7 +99,10 @@ function getAllWords() {
     if (mainContent) {
         var links = mainContent.getElementsByTagName('a');
         for (var i = 0; i < links.length; i++) {
-            if (links[i].onclick) {
+            // Check for data attributes OR onclick handler that looks like a parse command
+            // AND ensure it's not a navigation button (which might have onclick="history.back()" etc)
+            if ((links[i].dataset.word && links[i].dataset.lang) || 
+                (links[i].onclick && links[i].getAttribute('onclick').indexOf('parse_') !== -1)) {
                 wordLinks.push(links[i]);
             }
         }

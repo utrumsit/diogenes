@@ -3,9 +3,6 @@ html {
   margin: 0;
 }
 
-.highlighted-word {
-  background-color: yellow;
-}
 body {
   background-color: #ffffff;
   color: #000000;
@@ -430,7 +427,7 @@ input.prev {
 }
 
 .highlighted-word {
-  background-color: lightgrey;
+  background-color: #ffff00 !important; /* Yellow for better visibility */
 }
 
 .logeion-link {

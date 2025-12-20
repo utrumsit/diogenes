@@ -448,7 +448,7 @@ my $text_with_links = sub {
         if ($form) {
             # Escape backslashes for Javascript
             $form =~ s/\\/\\\\/g;
-            $out .= qq{<a onClick="parse_$text_lang}.qq{('$form');">$word</a>};
+            $out .= qq{<a data-lang="$text_lang" data-word="$form" onClick="parse_$text_lang}.qq{('$form');\">$word</a>};
         }
         else {
             $out .= $word;
