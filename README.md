@@ -186,3 +186,30 @@ for Diogenes.
     If you also have a PDF of the first edition of the _OLD_ that has the running heads as bookmarks, you can extract the necessary information from that as well.  To generate the bookmarks for both the _TLL_ and _OLD_, run:
 
         make -f mk.pdf-data TLLDIR=/path/to/tll/directory OLDFILE=/path/to/old/file
+
+Keyboard Navigation (Vim Mode)
+------------------------------
+Diogenes now supports Vim-style keyboard navigation for browsing texts. This allows for a mouse-free reading experience.
+
+### Basic Navigation
+*   **h** / **l**: Move to previous/next word.
+*   **j** / **k**: Move visually down/up one line.
+*   **Arrow Keys**: Also supported for basic navigation.
+
+### Advanced Motions
+*   **w** / **b**: Move forward/backward by word (same as l/h).
+*   **0** / ***: Jump to the start/end of the current line.
+*   **gg** / **G**: Jump to the start/end of the document.
+
+### Search
+*   **/**: Open the search bar to find words within the current text.
+*   **n** / **N**: Jump to the next/previous search match.
+*   **Enter**: Confirm search.
+*   **Esc**: Close search bar.
+
+### Dictionary Lookup
+*   **Automagic**: Simply pause on a word for a moment (250ms), and the morphology/definition will automatically load in the sidebar.
+*   **Enter**: Manually trigger a lookup for the currently highlighted word.
+
+### Help
+*   **?**: Toggle a help overlay showing all keyboard shortcuts.
