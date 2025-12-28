@@ -310,6 +310,14 @@ window.addEventListener("load", function() {
     var restore = document.getElementById('header_restore');
     restore.classList.remove('invisible');
   }
+
+  // Auto-highlight first word on page load (so cursor is visible immediately)
+  if (navigationState.words.length > 0) {
+    // Use setTimeout to ensure DOM is fully rendered
+    setTimeout(function() {
+      moveHighlight(0);
+    }, 100);
+  }
 })
 
 function getAllWords() {
