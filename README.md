@@ -1,3 +1,22 @@
+# Karl Schudt's fork of Diogenes
+
+This repository is **Karl Schudt's fork** of [Diogenes](https://github.com/pjheslin/diogenes), Peter Heslin's reader for the Latin and ancient Greek texts once published by the Packard Humanities Institute and the Thesaurus Linguae Graecae. Upstream is Peter Heslin's project: the site is [d.iogen.es](https://d.iogen.es/d), and the source repository is [github.com/pjheslin/diogenes](https://github.com/pjheslin/diogenes). The building and running instructions below are that upstream documentation, unchanged. Notes that belong to this fork are this banner and the [Keyboard Navigation (Vim Mode)](#keyboard-navigation-vim-mode) section at the end of the file. The program remains licensed under the GNU General Public License, version 3 or later; see `COPYING`.
+
+What this fork adds, on top of Diogenes' existing click-to-parse sidebar:
+
+- **Vim-style movement while reading in the browser.** On a passage page, `h` and `l` move to the previous and next word (`b`, `w`, and the Left and Right arrow keys do the same). `j` and `k` move visually down and up one line. `0` and `$` jump to the start and end of the current line, and `gg` and `G` jump to the start and end of the passage. The current word is highlighted yellow, and the first word is highlighted as soon as the page loads.
+- **Pause-to-lookup of morphology and the lexicon.** Rest on a word for 250 milliseconds and the sidebar loads its morphological analysis and dictionary entry. `Enter` runs that lookup immediately.
+- **Search inside the open passage, and a shortcut overlay.** `/` opens a search bar, `Enter` confirms the search, `n` and `N` jump to the next and previous match, and `Esc` closes the bar. `?` toggles an on-screen list of the keys.
+- **A terminal reader, `diogenes-reader.pl`.** It browses a loaded passage with `hjkl` and the arrow keys, and with `gg` and `G` for the top and bottom. A sidebar shows the highlighted word's lemma, part of speech, case, number, and gender. `a` selects an author, `w` a work, `c` switches between the PHI (Latin) and TLG (Greek) corpora, `?` toggles help, and `q` quits.
+
+To try the browser keys, run Diogenes the way the upstream instructions below describe (`server/diogenes-server.pl`, or the Electron app), open a Greek or Latin passage, and use the keys. The same list is written out again under [Keyboard Navigation (Vim Mode)](#keyboard-navigation-vim-mode).
+
+To try the terminal reader, install the Perl module `Term::ReadKey`, set `PHI_DIR` and `TLG_DIR` to the PHI and TLG databases if they are not already at `~/Tlg/PHI-5` and `~/Tlg/TLG_E`, and download the morphology files with `make -f mk.prebuilt-data` (that provides `dependencies/data/latin-analyses.txt` and `greek-analyses.txt`). Then run:
+
+    ./diogenes-reader.pl
+
+---
+
 Diogenes
 ========
 Diogenes is a tool for searching, browsing and reading the databases
